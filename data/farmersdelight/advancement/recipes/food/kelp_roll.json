@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "physblock:addon",
-      "mod": "farmersdelight"
-    }
-  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_dried_kelp": {

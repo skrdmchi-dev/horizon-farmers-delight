@@ -1,10 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "physblock:addon",
-      "mod": "farmersdelight"
-    }
-  ],
   "type": "farmersdelight:cooking",
   "container": {
     "count": 1,

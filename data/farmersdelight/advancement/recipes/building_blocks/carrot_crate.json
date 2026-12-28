@@ -1,13 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "physblock:addon",
-      "mod": "farmersdelight"
-    },
-    {
-      "type": "physblock:vanilla_crates_enabled"
-    }
-  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_carrot": {

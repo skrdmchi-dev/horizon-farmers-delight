@@ -1,13 +1,4 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "physblock:addon",
-      "mod": "farmersdelight"
-    },
-    {
-      "type": "physblock:vanilla_crates_enabled"
-    }
-  ],
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
