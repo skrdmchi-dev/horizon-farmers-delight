@@ -1,0 +1,18 @@
+id = "farmersdelight"
+name = "Farmer's Delight"
+version = "0.1.0"
+description = "Farmer's Delight port for Horizon, connects to physblock API"
+authors = []
+license = "MIT"
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+namespaces = ["farmersdelight"]
+
+[dependencies]
+physblock = "^0.1"
+
+[native]
+game = "26.4.1"
+horizon = "32847fd831fbc510add5a2596e3350a8df2d0790"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
