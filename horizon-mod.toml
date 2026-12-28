@@ -1,4 +1,4 @@
-id = "farmersdelight"
+﻿id = "farmersdelight"
 name = "Farmer's Delight"
 version = "0.1.0"
 description = "Farmer's Delight port for Horizon, connects to physblock API"
@@ -7,7 +7,6 @@ license = "MIT"
 api = "0.2"
 side = "both"
 capabilities = ["registries"]
-namespaces = ["farmersdelight"]
 
 [dependencies]
 physblock = "^0.1"
