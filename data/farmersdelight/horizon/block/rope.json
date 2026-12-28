@@ -5,8 +5,7 @@
     "explosion_resistance": 0.2,
     "sounds": "minecraft:white_wool",
     "requires_tool": false,
-    "occludes": false,
-    "collidable": false
+    "occludes": false
   },
   "state_properties": {
     "tied_to_bell": {
