@@ -13,19 +13,5 @@
     ]
   },
   "item": false,
-  "pick_item": "farmersdelight:rice",
-  "state_properties": {
-    "age": {
-      "type": "enum",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3"
-      ]
-    }
-  },
-  "default_state": {
-    "age": "0"
-  }
+  "pick_item": "farmersdelight:rice"
 }

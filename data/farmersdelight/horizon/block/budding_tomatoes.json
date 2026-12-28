@@ -2,21 +2,6 @@
   "template": "minecraft:wheat",
   "item": false,
   "pick_item": "farmersdelight:tomato_seeds",
-  "state_properties": {
-    "age": {
-      "type": "enum",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4"
-      ]
-    }
-  },
-  "default_state": {
-    "age": "0"
-  },
   "shapes": {
     "properties": [
       "age"

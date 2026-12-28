@@ -6,21 +6,11 @@
     "random_ticks": true
   },
   "state_properties": {
-    "age": {
-      "type": "enum",
-      "values": [
-        "0",
-        "1",
-        "2",
-        "3"
-      ]
-    },
     "supporting": {
       "type": "boolean"
     }
   },
   "default_state": {
-    "age": "0",
     "supporting": "false"
   },
   "shapes": {

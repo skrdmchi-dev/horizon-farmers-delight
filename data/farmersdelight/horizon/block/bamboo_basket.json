@@ -7,23 +7,11 @@
     "occludes": false
   },
   "state_properties": {
-    "facing": {
-      "type": "enum",
-      "values": [
-        "down",
-        "up",
-        "north",
-        "south",
-        "west",
-        "east"
-      ]
-    },
     "waterlogged": {
       "type": "boolean"
     }
   },
   "default_state": {
-    "facing": "up",
     "waterlogged": "false"
   }
 }
