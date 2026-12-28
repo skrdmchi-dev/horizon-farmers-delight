@@ -8,9 +8,17 @@
   },
   "state_properties": {
     "composting": {
-      "type": "int",
-      "min": 0,
-      "max": 7
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+      ]
     }
   },
   "default_state": {

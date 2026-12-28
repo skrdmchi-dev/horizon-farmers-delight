@@ -16,9 +16,13 @@
   "pick_item": "farmersdelight:rice",
   "state_properties": {
     "age": {
-      "type": "int",
-      "min": 0,
-      "max": 3
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
     }
   },
   "default_state": {

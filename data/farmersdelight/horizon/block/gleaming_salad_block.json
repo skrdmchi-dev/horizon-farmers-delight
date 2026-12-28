@@ -19,9 +19,14 @@
       ]
     },
     "servings": {
-      "type": "int",
-      "min": 0,
-      "max": 4
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
     }
   },
   "default_state": {

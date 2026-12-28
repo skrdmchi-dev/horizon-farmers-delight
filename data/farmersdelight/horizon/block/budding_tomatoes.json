@@ -4,9 +4,14 @@
   "pick_item": "farmersdelight:tomato_seeds",
   "state_properties": {
     "age": {
-      "type": "int",
-      "min": 0,
-      "max": 4
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
     }
   },
   "default_state": {
