@@ -1,0 +1,6 @@
+{
+  "template": "minecraft:oak_sign",
+  "properties": {
+    "sounds": "minecraft:oak_planks"
+  }
+}

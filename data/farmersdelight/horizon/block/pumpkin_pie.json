@@ -1,0 +1,44 @@
+{
+  "template": "minecraft:stone",
+  "properties": {
+    "hardness": 0.5,
+    "explosion_resistance": 0.5,
+    "sounds": "minecraft:white_wool",
+    "requires_tool": false,
+    "occludes": false
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ]
+    },
+    "bites": {
+      "type": "int",
+      "min": 0,
+      "max": 3
+    }
+  },
+  "default_state": {
+    "facing": "north",
+    "bites": "0"
+  },
+  "shapes": {
+    "default": [
+      [
+        0.125,
+        0.0,
+        0.125,
+        0.875,
+        0.25,
+        0.875
+      ]
+    ]
+  },
+  "item": false,
+  "pick_item": "minecraft:pumpkin_pie"
+}

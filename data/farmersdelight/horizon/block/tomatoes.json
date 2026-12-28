@@ -1,0 +1,31 @@
+{
+  "template": "minecraft:wheat",
+  "shapes": {
+    "default": [
+      [
+        0.125,
+        0.0,
+        0.125,
+        0.875,
+        1.0,
+        0.875
+      ]
+    ]
+  },
+  "item": false,
+  "pick_item": "farmersdelight:tomato_seeds",
+  "state_properties": {
+    "age": {
+      "type": "int",
+      "min": 0,
+      "max": 3
+    },
+    "ropelogged": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "age": "0",
+    "ropelogged": "false"
+  }
+}

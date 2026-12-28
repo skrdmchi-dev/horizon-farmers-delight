@@ -1,0 +1,36 @@
+{
+  "template": "minecraft:wheat",
+  "properties": {
+    "hardness": 0.2,
+    "sounds": "minecraft:wheat",
+    "random_ticks": true
+  },
+  "state_properties": {
+    "age": {
+      "type": "int",
+      "min": 0,
+      "max": 3
+    },
+    "supporting": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "age": "0",
+    "supporting": "false"
+  },
+  "shapes": {
+    "default": [
+      [
+        0.125,
+        0.0,
+        0.125,
+        0.875,
+        0.75,
+        0.875
+      ]
+    ]
+  },
+  "item": false,
+  "pick_item": "farmersdelight:rice"
+}

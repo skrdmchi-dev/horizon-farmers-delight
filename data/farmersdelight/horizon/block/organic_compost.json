@@ -1,0 +1,19 @@
+{
+  "template": "minecraft:dirt",
+  "properties": {
+    "hardness": 1.2,
+    "explosion_resistance": 1.2,
+    "sounds": "minecraft:wheat",
+    "random_ticks": true
+  },
+  "state_properties": {
+    "composting": {
+      "type": "int",
+      "min": 0,
+      "max": 7
+    }
+  },
+  "default_state": {
+    "composting": "0"
+  }
+}

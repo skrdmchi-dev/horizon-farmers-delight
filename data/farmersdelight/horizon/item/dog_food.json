@@ -1,0 +1,15 @@
+{
+  "template": "minecraft:paper",
+  "crafting_remainder": "minecraft:bowl",
+  "max_stack_size": 16,
+  "components": {
+    "minecraft:food": {
+      "nutrition": 4,
+      "saturation": 1.6
+    },
+    "minecraft:consumable": {},
+    "minecraft:use_remainder": {
+      "id": "minecraft:bowl"
+    }
+  }
+}

@@ -1,3 +1,4 @@
 {
-  "template": "minecraft:paper"
+  "template": "minecraft:wheat_seeds",
+  "block": "farmersdelight:rice"
 }

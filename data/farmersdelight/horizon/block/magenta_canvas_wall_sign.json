@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:oak_wall_sign",
+  "properties": {
+    "sounds": "minecraft:oak_planks"
+  },
+  "item": false,
+  "pick_item": "farmersdelight:magenta_canvas_sign"
+}

@@ -1,0 +1,29 @@
+{
+  "template": "minecraft:brown_mushroom",
+  "properties": {
+    "sounds": "minecraft:shroomlight",
+    "random_ticks": true
+  },
+  "state_properties": {
+    "age": {
+      "type": "int",
+      "min": 0,
+      "max": 3
+    }
+  },
+  "default_state": {
+    "age": "0"
+  },
+  "shapes": {
+    "default": [
+      [
+        0.125,
+        0.0,
+        0.125,
+        0.875,
+        0.875,
+        0.875
+      ]
+    ]
+  }
+}

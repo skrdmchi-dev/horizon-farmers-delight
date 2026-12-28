@@ -2,6 +2,8 @@
   "template": "minecraft:wheat",
   "item": false,
   "pick_item": "farmersdelight:onion",
+  "state_properties": null,
+  "default_state": null,
   "shapes": {
     "properties": [
       "age"

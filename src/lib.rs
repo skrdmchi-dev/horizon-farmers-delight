@@ -2,6 +2,7 @@
 //! Standalone Horizon native mod connecting to `physblock::api`.
 
 mod board;
+mod extras;
 mod pot;
 mod stove;
 
@@ -385,6 +386,7 @@ impl Hooks for FarmersDelight {
         board::register(r);
         stove::register(r);
         pot::register(r);
+        extras::register(r);
         for kind in ["farmersdelight:cooking", "farmersdelight:cutting"] {
             r.register_recipe_type(kind);
             r.register_raw_recipe_serializer(kind, kind);

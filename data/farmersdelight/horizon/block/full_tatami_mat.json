@@ -1,0 +1,42 @@
+{
+  "template": "minecraft:white_carpet",
+  "properties": {
+    "hardness": 0.3,
+    "sounds": "minecraft:white_wool",
+    "occludes": false
+  },
+  "state_properties": {
+    "facing": {
+      "type": "enum",
+      "values": [
+        "north",
+        "east",
+        "south",
+        "west"
+      ]
+    },
+    "part": {
+      "type": "enum",
+      "values": [
+        "head",
+        "foot"
+      ]
+    }
+  },
+  "default_state": {
+    "facing": "north",
+    "part": "head"
+  },
+  "shapes": {
+    "default": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.125,
+        1.0
+      ]
+    ]
+  }
+}

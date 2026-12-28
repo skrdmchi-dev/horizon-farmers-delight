@@ -1,0 +1,19 @@
+{
+  "template": "minecraft:iron_bars",
+  "properties": {
+    "hardness": 0.2,
+    "explosion_resistance": 0.2,
+    "sounds": "minecraft:white_wool",
+    "requires_tool": false,
+    "occludes": false,
+    "collidable": false
+  },
+  "state_properties": {
+    "tied_to_bell": {
+      "type": "boolean"
+    }
+  },
+  "default_state": {
+    "tied_to_bell": "false"
+  }
+}

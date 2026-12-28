@@ -2,6 +2,8 @@
   "template": "minecraft:wheat",
   "item": false,
   "pick_item": "farmersdelight:cabbage_seeds",
+  "state_properties": null,
+  "default_state": null,
   "shapes": {
     "properties": [
       "age"
