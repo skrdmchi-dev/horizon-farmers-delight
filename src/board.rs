@@ -6,7 +6,7 @@ use glamx::{DVec3, IVec3};
 use mod_api::{
     BlockEntityPart, BlockPart, BlockState, ClientHost, Compound, Host, HostBlockStates, InteractionResult, ItemStack, LevelRef, Registrar, ServerHost, SoundSource, Tag, Text,
 };
-use rapier3d_f64::glamx;
+use crate::glamx;
 
 const ID: &str = "farmersdelight:cutting_board";
 const ITEM: &str = "Item";

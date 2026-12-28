@@ -6,7 +6,7 @@ use crate::kinetics::prop;
 use crate::plotsrv::with_prop;
 use glamx::{DVec3, IVec3};
 use mod_api::{BlockEntityPart, BlockPart, BlockState, ClientHost, Compound, Host, InteractionResult, ItemStack, LevelRef, Registrar, ServerHost, SoundSource, Tag};
-use rapier3d_f64::glamx;
+use crate::glamx;
 
 const ID: &str = "farmersdelight:stove";
 const SLOTS: usize = 6;

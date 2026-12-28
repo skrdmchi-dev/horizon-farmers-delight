@@ -12,7 +12,7 @@ use mod_api::{
     BlockEntityPart, BlockPart, BlockState, ClientHost, Compound, Host, InteractionResult, ItemPart, ItemStack, LevelRef, MenuPart, ParticleKey, ParticleOptions, Registrar,
     ServerHost, SoundSource, Tag, Text,
 };
-use rapier3d_f64::glamx;
+use crate::glamx;
 use std::sync::{Arc, OnceLock};
 
 const ID: &str = "farmersdelight:cooking_pot";
@@ -290,7 +290,7 @@ impl BlockPart for Pot {
     fn state_for_placement(&self, level: &dyn mod_api::LevelHost, e: &mut mod_api::StateForPlacementEvent<'_>) -> Option<Option<BlockState>> {
         let s = placed(level, e, true)?;
         let p = e.context.pos;
-        let support = if crate::api::vec_of(e.context.face) == IVec3::NEG_Y {
+        let support = if crate::api_compat::vec_of(e.context.face) == IVec3::NEG_Y {
             "handle"
         } else {
             tray(level.block_state([p.x, p.y - 1, p.z]), |b, t| level.block_in_tag(b, t))
