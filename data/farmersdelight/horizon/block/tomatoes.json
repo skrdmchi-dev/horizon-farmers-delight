@@ -1,5 +1,5 @@
 {
-  "template": "minecraft:wheat",
+  "template": "minecraft:dandelion",
   "shapes": {
     "default": [
       [
@@ -15,11 +15,21 @@
   "item": false,
   "pick_item": "farmersdelight:tomato_seeds",
   "state_properties": {
+    "age": {
+      "type": "enum",
+      "values": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
     "ropelogged": {
       "type": "boolean"
     }
   },
   "default_state": {
+    "age": "0",
     "ropelogged": "false"
   }
 }
