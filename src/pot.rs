@@ -88,7 +88,13 @@ fn meal(host: &dyn Host, c: &Compound) -> Option<ItemStack> {
 
 /// `getContainer`
 fn served_on(host: &dyn Host, c: &Compound) -> Option<ItemStack> {
-    stack_of(host, c, SERVED_ON).or_else(|| meal(host, c).and_then(|m| host.item_crafting_remainder(&m)).filter(|s| s.count() > 0))
+    stack_of(host, c, SERVED_ON).or_else(|| {
+        meal(host, c).and_then(|m| {
+            host.item_crafting_remainder(&m)
+                .filter(|s| s.count() > 0)
+                .or_else(|| super::default_meal_container(host, &m))
+        })
+    })
 }
 
 /// `INGREDIENT_REMAINDER_OVERRIDES`

@@ -359,6 +359,46 @@ struct Book {
 
 static BOOK: Mutex<Option<(u64, Arc<Book>)>> = Mutex::new(None);
 
+/// Default serving container for Farmer's Delight meals whose JSON omits `"container"`
+/// (upstream FD sets `craftRemainder(Items.BOWL / Items.GLASS_BOTTLE)` in `ModItems.java`).
+pub(crate) fn default_meal_container(host: &dyn Host, meal: &ItemStack) -> Option<ItemStack> {
+    let id_ident = meal.item().id(host);
+    let id = id_ident.as_str();
+    let cont_id = match id {
+        "farmersdelight:apple_cider"
+        | "farmersdelight:hot_cocoa"
+        | "farmersdelight:glow_berry_custard"
+        | "farmersdelight:melon_juice" => "minecraft:glass_bottle",
+        "farmersdelight:baked_cod_stew"
+        | "farmersdelight:beef_stew"
+        | "farmersdelight:bone_broth"
+        | "farmersdelight:chicken_soup"
+        | "farmersdelight:cooked_rice"
+        | "farmersdelight:dog_food"
+        | "farmersdelight:fish_stew"
+        | "farmersdelight:fried_rice"
+        | "farmersdelight:mushroom_rice"
+        | "farmersdelight:noodle_soup"
+        | "farmersdelight:onion_soup"
+        | "farmersdelight:pasta_with_meatballs"
+        | "farmersdelight:pasta_with_mutton_chop"
+        | "farmersdelight:pumpkin_soup"
+        | "farmersdelight:ratatouille"
+        | "farmersdelight:squid_ink_pasta"
+        | "farmersdelight:tomato_sauce"
+        | "farmersdelight:vegetable_noodles"
+        | "farmersdelight:vegetable_soup"
+        | "minecraft:beetroot_soup"
+        | "minecraft:mushroom_stew"
+        | "minecraft:rabbit_stew" => "minecraft:bowl",
+        "farmersdelight:stuffed_pumpkin_block" => "minecraft:pumpkin",
+        _ => return None,
+    };
+    let ident = mod_api::Identifier::parse(cont_id).ok()?;
+    let key = host.item_key(&ident)?;
+    ItemStack::new(key, 1)
+}
+
 fn read(host: &dyn Host, r: &mod_api::Recipe) -> Option<Recipe> {
     let j = &r.json;
     let ingredient = |v: &mod_api::serde_json::Value| host.recipe_ingredient(&v.to_string()).ok().flatten();
@@ -373,7 +413,13 @@ fn read(host: &dyn Host, r: &mod_api::Recipe) -> Option<Recipe> {
     };
     let container = match j.get("container") {
         Some(c) => stack(c),
-        None => out.first().and_then(|(s, _)| host.item_crafting_remainder(s)).filter(|s| s.count() > 0),
+        None => out
+            .first()
+            .and_then(|(s, _)| {
+                host.item_crafting_remainder(s)
+                    .filter(|r| r.count() > 0)
+                    .or_else(|| default_meal_container(host, s))
+            }),
     };
     Some(Recipe {
         id: r.id.clone(),
