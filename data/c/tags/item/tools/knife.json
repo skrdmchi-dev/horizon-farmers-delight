@@ -1,9 +1,6 @@
 {
+  "replace": false,
   "values": [
-    "farmersdelight:flint_knife",
-    "farmersdelight:iron_knife",
-    "farmersdelight:diamond_knife",
-    "farmersdelight:golden_knife",
-    "farmersdelight:netherite_knife"
+    "#farmersdelight:tools/knives"
   ]
 }

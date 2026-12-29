@@ -112,7 +112,7 @@ fn cut(host: &mut dyn ServerHost, level: LevelRef, pos: IVec3, be: mod_api::Bloc
 }
 
 fn click(host: &mut dyn ServerHost, c: &mod_api::BlockClick<'_>) -> Option<InteractionResult> {
-    if !ADDON.on() {
+    if !ADDON.on() || c.hand != mod_api::Hand::Main {
         return None;
     }
     let player = host.player(c.player)?;
