@@ -345,8 +345,8 @@ fn click(host: &mut dyn ServerHost, c: &mod_api::BlockClick<'_>) -> Option<Inter
     }
     let be = host.block_entity(level, c.pos)?;
     let mut data = be.data(&*host).unwrap_or_default();
-    // `useHeldItemOnMeal`
-    if let (Some(held), Some(m), Some(on)) = (&held, meal(&*host, &data), stack_of(&*host, &data, SERVED_ON))
+    // `useHeldItemOnMeal`: use `served_on` so default meal containers (bowls/bottles) scoop directly from outside!
+    if let (Some(held), Some(m), Some(on)) = (&held, meal(&*host, &data), served_on(&*host, &data))
         && on.same_item(held)
     {
         let mut one = m.clone();

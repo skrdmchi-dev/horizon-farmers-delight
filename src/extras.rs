@@ -121,7 +121,9 @@ struct Skillet;
 #[mod_api::horizon_part]
 impl BlockPart for Skillet {
     fn state_for_placement(&self, level: &dyn mod_api::LevelHost, e: &mut mod_api::StateForPlacementEvent<'_>) -> Option<Option<BlockState>> {
-        let s = placed(level, e, true)?;
+        // Exact Farmer's Delight `SkilletBlock.getStateForPlacement`: faces the direction the player looked
+        // (`flip = false`) so the handle at +Z in `skillet.json` points straight BACK toward the cook!
+        let s = placed(level, e, false)?;
         let pos = [e.context.pos.x, e.context.pos.y, e.context.pos.z];
         let s = with_prop(&s, "support", if has_tray_below(level, pos) { "true" } else { "false" });
         level.block_state_id(&s).map(Some)
