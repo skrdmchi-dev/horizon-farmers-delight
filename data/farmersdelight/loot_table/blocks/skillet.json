@@ -8,9 +8,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "modifier": {
-            "type": "farmersdelight:copy_skillet"
-          },
           "name": "farmersdelight:skillet"
         }
       ],
