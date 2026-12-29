@@ -11,7 +11,6 @@ use mod_api::{
     self, BlockState, Compound, Hooks, Host, HostTransaction, ItemStack, LevelRef, Registrar,
     RegistrationContext, ServerHost, Tag,
 };
-use physblock::api;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -76,7 +75,16 @@ pub(crate) mod fx {
     use mod_api::{EntityRef, Host, ItemStack, LevelRef, ParticleKey, ParticleOptions, ServerHost};
     use std::sync::OnceLock;
     pub(crate) static ITEM_PARTICLE: OnceLock<ParticleKey> = OnceLock::new();
-    pub(crate) fn rand() -> f64 { physblock::api::rand() }
+    pub(crate) fn rand() -> f64 {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static SEED: AtomicU64 = AtomicU64::new(0x9E37_79B9_7F4A_7C15);
+        let mut x = SEED.load(Ordering::Relaxed);
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        SEED.store(x, Ordering::Relaxed);
+        (x >> 11) as f64 / ((1u64 << 53) as f64)
+    }
     pub(crate) fn is_block(host: &dyn Host, stack: &ItemStack) -> bool {
         host.item_block(stack.item()).is_some()
     }
@@ -108,14 +116,41 @@ pub(crate) mod fx {
 
 pub(crate) mod kinetics {
     pub(crate) fn prop<'a>(state: &'a str, key: &str) -> Option<&'a str> {
-        physblock::api::State::new(state).get(key)
+        let rest = state.split_once('[')?.1.strip_suffix(']')?;
+        for pair in rest.split(',') {
+            if let Some((k, v)) = pair.split_once('=')
+                && k == key
+            {
+                return Some(v);
+            }
+        }
+        None
     }
 }
 
 pub(crate) mod plotsrv {
     use crate::glamx::IVec3;
     pub(crate) fn with_prop(state: &str, key: &str, value: &str) -> String {
-        physblock::api::State::new(state).with(key, value)
+        let Some((base, rest)) = state.split_once('[') else {
+            return format!("{state}[{key}={value}]");
+        };
+        let inner = rest.strip_suffix(']').unwrap_or(rest);
+        let mut found = false;
+        let mut parts: Vec<String> = Vec::new();
+        for pair in inner.split(',').filter(|s| !s.is_empty()) {
+            if let Some((k, _)) = pair.split_once('=')
+                && k == key
+            {
+                parts.push(format!("{key}={value}"));
+                found = true;
+            } else {
+                parts.push(pair.to_owned());
+            }
+        }
+        if !found {
+            parts.push(format!("{key}={value}"));
+        }
+        format!("{base}[{}]", parts.join(","))
     }
     pub(crate) fn direction_name(d: IVec3) -> &'static str {
         match (d.x, d.y, d.z) {
@@ -132,14 +167,17 @@ pub(crate) mod plotsrv {
 pub(crate) mod fluids {
     use crate::glamx::IVec3;
     pub(crate) fn placed_in_water(level: &dyn mod_api::LevelHost, pos: IVec3) -> bool {
-        physblock::api::placed_in_water(level, pos.to_array())
+        level
+            .block_state(pos.to_array())
+            .and_then(|b| level.state_string(b))
+            .is_some_and(|s| s.starts_with("minecraft:water"))
     }
 }
 
 pub(crate) mod sounds {
     use mod_api::{ClientHost, LevelRef, ServerHost, SoundPlay, SoundSource};
     pub(crate) fn play(host: &mut dyn ServerHost, level: LevelRef, sound: &str, at: [f64; 3], source: SoundSource, volume: f32, pitch: f32) {
-        physblock::api::play_sound(host, level, sound, at, source, volume, pitch);
+        let _ = level.play_sound(host, sound, at, source, volume, pitch);
     }
     pub(crate) fn play_local(host: &dyn ClientHost, sound: &str, at: [f64; 3], source: SoundSource, volume: f32, pitch: f32) {
         let s = SoundPlay::at(sound, source, at).with_volume(volume).with_pitch(pitch);
@@ -151,13 +189,14 @@ pub(crate) mod transport {
     use crate::glamx::IVec3;
     use mod_api::{Host, LevelRef};
     pub(crate) fn facing_vec(state: &str) -> Option<IVec3> {
-        Some(match physblock::api::State::new(state).facing()? {
-            mod_api::Direction::Down => IVec3::NEG_Y,
-            mod_api::Direction::Up => IVec3::Y,
-            mod_api::Direction::North => IVec3::NEG_Z,
-            mod_api::Direction::South => IVec3::Z,
-            mod_api::Direction::West => IVec3::NEG_X,
-            mod_api::Direction::East => IVec3::X,
+        Some(match crate::kinetics::prop(state, "facing")? {
+            "down" => IVec3::NEG_Y,
+            "up" => IVec3::Y,
+            "north" => IVec3::NEG_Z,
+            "south" => IVec3::Z,
+            "west" => IVec3::NEG_X,
+            "east" => IVec3::X,
+            _ => return None,
         })
     }
     pub(crate) fn state_at(host: &dyn Host, level: LevelRef, pos: IVec3) -> String {
@@ -215,7 +254,7 @@ pub(crate) mod api_compat {
 }
 
 pub(crate) fn level_of(host: &dyn Host, dim: &str) -> Option<LevelRef> {
-    api::level_of(host, dim)
+    host.level(dim)
 }
 
 fn ahead(yaw: f32) -> IVec3 {
