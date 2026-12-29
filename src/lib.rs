@@ -1,5 +1,5 @@
 //! Farmer's Delight by vectorwing (MIT), commit 44d06e4.
-//! Standalone Horizon native mod connecting to `physblock::api`.
+//! Standalone Horizon native mod (zero physblock dependency).
 
 mod board;
 mod extras;

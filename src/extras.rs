@@ -549,7 +549,7 @@ struct Rope;
 impl BlockPart for Rope {
     fn use_without_item(&self, host: &mut dyn ServerHost, e: &mut mod_api::UseWithoutItemEvent<'_>) -> Option<InteractionResult> {
         let player = host.player(e.click.player)?;
-        if !physblock::api::sneaking(&*host, player.entity().id() as i32) {
+        if player.entity().is_shift_key_down(&*host) != Some(true) {
             return None;
         }
         let level = super::level_of(host, host.dimension())?;
