@@ -358,7 +358,10 @@ impl BlockEntityPart for Pot {
         let entity = &mut *e.entity;
         let changed = cook(host, level, pos, hot, &mut entity.items, &mut entity.nbt);
         let shown: Compound = (0..INPUTS)
-            .map(|i| (i.to_string().into(), stack_tag(&*host, entity.items[i].as_ref())))
+            .map(|i| {
+                let k = i.to_string();
+                (k.as_str().into(), stack_tag(&*host, entity.items[i].as_ref()))
+            })
             .collect();
         let shown_changed = entity.nbt.get(&SHOWN_INPUTS.into()) != Some(&Tag::Compound(shown.clone()));
         if shown_changed {
