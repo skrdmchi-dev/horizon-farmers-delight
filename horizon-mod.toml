@@ -1,6 +1,6 @@
 id = "farmersdelight"
 name = "Farmer's Delight"
-version = "0.1.0"
+version = "0.1.1"
 description = "Standalone Farmer's Delight port for Horizon (works with or without physblock)"
 authors = ["vectorwing", "Create Rustified"]
 license = "MIT"
