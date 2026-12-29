@@ -27,6 +27,7 @@ const HOT: &str = "Heated";
 const TIME: &str = "CookTime";
 const TOTAL: &str = "CookTimeTotal";
 const USED: &str = "RecipesUsed";
+const SHOWN_INPUTS: &str = "ShownInputs";
 const STEAM: &str = "farmersdelight:steam";
 
 pub(super) struct Keys {
@@ -356,18 +357,61 @@ impl BlockEntityPart for Pot {
         e.entity.nbt.insert(HOT.into(), Tag::Int(i32::from(hot)));
         let entity = &mut *e.entity;
         let changed = cook(host, level, pos, hot, &mut entity.items, &mut entity.nbt);
+        let shown: Compound = (0..INPUTS)
+            .map(|i| (i.to_string().into(), stack_tag(&*host, entity.items[i].as_ref())))
+            .collect();
+        let shown_changed = entity.nbt.get(&SHOWN_INPUTS.into()) != Some(&Tag::Compound(shown.clone()));
+        if shown_changed {
+            entity.nbt.insert(SHOWN_INPUTS.into(), Tag::Compound(shown));
+        }
         let after = (int(&e.entity.nbt, TIME), i32::from(hot));
         e.entity.data = vec![after.0, int(&e.entity.nbt, TOTAL), after.1];
-        if changed || before != after {
+        if changed || shown_changed || before != after {
             *e.reply = mod_api::BlockEntityTickReply::Changed;
         }
-        if changed || before.1 != after.1 {
+        if changed || shown_changed || before.1 != after.1 {
             host.block_entity_sync(e.pos);
         }
     }
 
     fn block_entity_update_tag(&self, e: &mut mod_api::BlockEntityUpdateTagEvent<'_>) -> Option<Compound> {
-        Some([MEAL, SERVED_ON, HOT].iter().filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone()))).collect())
+        Some(
+            [MEAL, SERVED_ON, HOT, SHOWN_INPUTS, TIME, TOTAL]
+                .iter()
+                .filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone())))
+                .collect(),
+        )
+    }
+
+    fn block_entity_submit(&self, host: &dyn ClientHost, e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
+        // Visually render simmering ingredients and ready meals right inside the cooking pot!
+        let draw = &mut *e.draw;
+        draw.still();
+        if let Some(m) = meal(host, &e.entity.nbt) {
+            draw.push();
+            draw.translate([0.5, 0.54, 0.5]);
+            draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
+            draw.scale([0.48; 3]);
+            draw.item(&m, mod_api::ItemDisplayContext::Fixed, None, 0);
+            draw.pop();
+            return;
+        }
+        let Some(Tag::Compound(shown)) = e.entity.nbt.get(&SHOWN_INPUTS.into()) else { return };
+        const OFFSETS: [[f32; 2]; 6] = [
+            [-0.14, -0.10], [0.0, -0.12], [0.14, -0.10],
+            [-0.14, 0.10], [0.0, 0.12], [0.14, 0.10],
+        ];
+        for i in 0..INPUTS {
+            let Some(item) = stack_of(host, shown, &i.to_string()) else { continue };
+            let [ox, oz] = OFFSETS[i];
+            draw.push();
+            draw.translate([0.5 + ox, 0.46 + (i as f32) * 0.015, 0.5 + oz]);
+            draw.rotate_about([0.0, 1.0, 0.0], (i as f32) * 53.0, [0.0; 3]);
+            draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
+            draw.scale([0.34; 3]);
+            draw.item(&item, mod_api::ItemDisplayContext::Fixed, None, 0);
+            draw.pop();
+        }
     }
 
     fn block_entity_collect_components(&self, e: &mut mod_api::BlockEntityCollectComponentsEvent<'_>) -> Option<Compound> {

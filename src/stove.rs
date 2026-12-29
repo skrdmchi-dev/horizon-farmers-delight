@@ -101,6 +101,11 @@ fn place(host: &mut dyn ServerHost, level: LevelRef, c: &mod_api::BlockClick<'_>
     }
     let (_, time) = campfire(&*host, level, held)?;
     let be = host.block_entity(level, c.pos)?;
+    for i in 0..SLOTS as u32 {
+        if be.item_slot(&*host, i).is_err() {
+            set_slot(host, be, i, None);
+        }
+    }
     let Some(free) = (0..SLOTS as u32).find(|i| matches!(be.item_slot(&*host, *i), Ok(None))) else { return Some(InteractionResult::Consume) };
     let mut one = held.clone();
     one.set_count(1).ok()?;

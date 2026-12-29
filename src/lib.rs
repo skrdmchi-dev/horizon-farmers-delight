@@ -444,6 +444,10 @@ impl Hooks for FarmersDelight {
         pot::component_types(e.types);
     }
 
+    fn menu_slot_take(&self, host: &mut dyn ServerHost, e: &mut mod_api::MenuSlotTakeEvent<'_>) {
+        pot::slot_taken(host, e);
+    }
+
     fn server_tick(&self, host: &mut dyn ServerHost, e: &mut mod_api::ServerTickEvent<'_>) {
         if !matches!(e.phase, mod_api::ServerTickPhase::ServerTickStart { .. }) {
             return;

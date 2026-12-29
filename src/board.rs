@@ -11,6 +11,7 @@ use crate::glamx;
 const ID: &str = "farmersdelight:cutting_board";
 const ITEM: &str = "Item";
 const CARVED: &str = "IsItemCarved";
+const HANDS_ON_PARTS: &str = "HandsOnParts";
 
 struct Board;
 
@@ -119,8 +120,15 @@ fn click(host: &mut dyn ServerHost, c: &mod_api::BlockClick<'_>) -> Option<Inter
     let level = player.entity().level(&*host)?;
     let be = host.block_entity(level, c.pos)?;
     let pos = IVec3::from_array(c.pos);
-    let held = living.hand_item(&*host, mod_api::Hand::Main).filter(|s| s.count() > 0);
-    let on = be.item_slot(&*host, 0).ok()?;
+    let held = c
+        .stack
+        .filter(|s| s.count() > 0)
+        .cloned()
+        .or_else(|| living.hand_item(&*host, c.hand).filter(|s| s.count() > 0));
+    if be.item_slot(&*host, 0).is_err() {
+        set_slot(host, be, 0, None);
+    }
+    let on = be.item_slot(&*host, 0).ok().flatten();
     let creative = player.is_creative(&*host).unwrap_or(false);
     let was_carved = be.data(&*host).is_some_and(|d| carved(&d));
     let center = (pos.as_dvec3() + 0.5).to_array();
@@ -200,6 +208,10 @@ impl BlockEntityPart for Board {
     /// Hoppers and arms change the slot without a click: show what is there.
     fn block_entity_tick(&self, host: &mut dyn ServerHost, e: &mut mod_api::BlockEntityTickEvent<'_>) {
         *e.reply = mod_api::BlockEntityTickReply::Unchanged;
+        if e.entity.items.is_empty() {
+            e.entity.items.resize(1, None);
+            *e.reply = mod_api::BlockEntityTickReply::Changed;
+        }
         let now = stack_tag(&*host, e.entity.items.first().and_then(|s| s.as_ref()));
         if e.entity.nbt.get(&ITEM.into()).unwrap_or(&Tag::Compound(Compound::new())) != &now {
             e.entity.nbt.insert(ITEM.into(), now);
@@ -209,17 +221,44 @@ impl BlockEntityPart for Board {
     }
 
     fn block_entity_update_tag(&self, e: &mut mod_api::BlockEntityUpdateTagEvent<'_>) -> Option<Compound> {
-        Some([ITEM, CARVED].iter().filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone()))).collect())
+        Some(
+            [ITEM, CARVED, HANDS_ON_PARTS]
+                .iter()
+                .filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone())))
+                .collect(),
+        )
     }
 
     fn block_entity_submit(&self, host: &dyn ClientHost, e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
         let Some(state) = host.block_state_string(e.state) else { return };
+        let yaw = -opposite_yaw(&state);
+        // If Hands-On Delight stacked multiple dish ingredients on the board, render every layer!
+        if let Some(Tag::List(parts)) = e.entity.nbt.get(&HANDS_ON_PARTS.into())
+            && parts.len() > 1
+        {
+            let draw = &mut *e.draw;
+            draw.still();
+            for (idx, tag) in parts.iter().enumerate() {
+                let Tag::String(id_str) = tag else { continue };
+                let id = id_str.to_string_lossy();
+                let Ok(ident) = mod_api::Identifier::parse(&id) else { continue };
+                let Some(key) = host.item_key(&ident) else { continue };
+                let Some(stack) = ItemStack::new(key, 1) else { continue };
+                draw.push();
+                draw.translate([0.5, 0.08 + 0.045 * (idx as f32 + 1.0), 0.5]);
+                draw.rotate_about([0.0, 1.0, 0.0], yaw + (idx as f32 * 17.0), [0.0; 3]);
+                draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
+                draw.scale([0.6; 3]);
+                draw.item(&stack, mod_api::ItemDisplayContext::Fixed, None, 0);
+                draw.pop();
+            }
+            return;
+        }
         let Some(item) = stack_of(host, &e.entity.nbt, ITEM) else { return };
         let id = item.item().id(host).to_string();
         let block = crate::beltinv::item_is_3d(host, &id, item.item()) && !super::tagged(host, &item, "farmersdelight:flat_on_cutting_board");
         let n = models(item.count(), crate::filters::max_stack(host, &item));
         let carved = carved(&e.entity.nbt);
-        let yaw = -opposite_yaw(&state);
         let draw = &mut *e.draw;
         draw.still();
         for i in 0..n {

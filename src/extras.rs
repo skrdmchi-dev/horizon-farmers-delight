@@ -1,14 +1,15 @@
 //! Additional Farmer's Delight block mechanics: Skillet, Pies, Feasts, Organic Compost,
 //! Rich Soil, Mushroom Colonies, Tomato/Rice crops, Rope, and Tatami.
 
-use super::{ahead, heated, placed, set_slot, stack_tag, tagged};
+use super::{ahead, heated, opposite_yaw, placed, set_slot, stack_of, stack_tag, tagged};
 use crate::fx;
 use crate::glamx::{DVec3, IVec3};
 use crate::kinetics::prop;
 use crate::plotsrv::{direction_name, with_prop};
 use mod_api::{
-    BlockEntityPart, BlockPart, BlockState, BlockUpdateFlags, Compound, Hand, Host, Identifier,
-    InteractionResult, ItemStack, LevelRef, LivingRef, Registrar, ServerHost, SoundSource, Tag,
+    BlockEntityPart, BlockPart, BlockState, BlockUpdateFlags, ClientHost, Compound, Hand, Host,
+    Identifier, InteractionResult, ItemStack, LevelRef, LivingRef, ParticleOptions, Registrar,
+    ServerHost, SoundSource, Tag,
 };
 
 const SKILLET: &str = "farmersdelight:skillet";
@@ -145,6 +146,9 @@ impl BlockPart for Skillet {
         if held.count() == 0 {
             return None;
         }
+        if be.item_slot(&*host, 0).is_err() {
+            set_slot(host, be, 0, None);
+        }
         if matches!(be.item_slot(&*host, 0), Ok(Some(_))) {
             return None;
         }
@@ -159,6 +163,7 @@ impl BlockPart for Skillet {
         c.insert(SKILLET_TOTAL.into(), Tag::Int(time));
         c.insert(SKILLET_ITEM.into(), stack_tag(&*host, Some(&one)));
         let _ = be.merge_data(host, c);
+        host.block_entity_sync(e.click.pos);
         if !creative {
             let _ = LivingRef::new(player.entity()).set_hand_item(host, e.click.hand, held.shrink(1));
         }
@@ -179,6 +184,7 @@ impl BlockPart for Skillet {
         c.insert(SKILLET_TOTAL.into(), Tag::Int(0));
         c.insert(SKILLET_ITEM.into(), stack_tag(&*host, None));
         let _ = be.merge_data(host, c);
+        host.block_entity_sync(e.click.pos);
         let player = host.player(e.click.player)?;
         if !player.is_creative(&*host).unwrap_or(false) {
             let _ = LivingRef::new(player.entity()).set_hand_item(host, Hand::Main, Some(cur));
@@ -225,7 +231,51 @@ impl BlockEntityPart for Skillet {
             e.entity.nbt.insert(SKILLET_TOTAL.into(), Tag::Int(total));
             e.entity.nbt.insert(SKILLET_ITEM.into(), stack_tag(&*host, Some(&cur)));
         }
+        host.block_entity_sync(e.pos);
         *e.reply = mod_api::BlockEntityTickReply::Changed;
+    }
+
+    fn block_entity_update_tag(&self, e: &mut mod_api::BlockEntityUpdateTagEvent<'_>) -> Option<Compound> {
+        Some(
+            [SKILLET_ITEM, SKILLET_DONE, SKILLET_TOTAL]
+                .iter()
+                .filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone())))
+                .collect(),
+        )
+    }
+
+    fn block_entity_client_ticks(&self, _: &dyn ClientHost, e: &mut mod_api::BlockEntityClientTicksEvent<'_>) {
+        e.ticks = true;
+    }
+
+    fn block_entity_client_tick(&self, host: &mut dyn ClientHost, e: &mut mod_api::BlockEntityClientTickEvent<'_>) {
+        let total = match e.entity.nbt.get(&SKILLET_TOTAL.into()) {
+            Some(Tag::Int(n)) => *n,
+            _ => 0,
+        };
+        if total <= 0 || fx::rand() > 0.12 {
+            return;
+        }
+        if let Some(keys) = crate::pot::KEYS.get() {
+            let base = IVec3::from_array(e.pos).as_dvec3();
+            let at = [base.x + 0.5 + (fx::rand() - 0.5) * 0.25, base.y + 0.22, base.z + 0.5 + (fx::rand() - 0.5) * 0.25];
+            host.add_particle(&ParticleOptions::simple(keys.smoke), at, [0.0, 0.02, 0.0]);
+        }
+    }
+
+    fn block_entity_submit(&self, host: &dyn ClientHost, e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
+        let Some(state) = host.block_state_string(e.state) else { return };
+        let Some(item) = stack_of(host, &e.entity.nbt, SKILLET_ITEM) else { return };
+        let yaw = -opposite_yaw(&state);
+        let draw = &mut *e.draw;
+        draw.still();
+        draw.push();
+        draw.translate([0.5, 0.14, 0.5]);
+        draw.rotate_about([0.0, 1.0, 0.0], yaw, [0.0; 3]);
+        draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
+        draw.scale([0.5; 3]);
+        draw.item(&item, mod_api::ItemDisplayContext::Fixed, None, 0);
+        draw.pop();
     }
 }
 
