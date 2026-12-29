@@ -173,7 +173,16 @@ impl BlockEntityPart for Stove {
                     let _ = level.spawn_item(host, at.x, at.y + 0.5, at.z, s, 10);
                 }
             } else {
+                let by_hand_mask = match e.entity.nbt.get(&"HandsOnStoveMask".into()) {
+                    Some(Tag::Int(m)) => *m as u32,
+                    Some(Tag::Byte(m)) => *m as u32,
+                    _ => 0,
+                };
                 for i in 0..SLOTS {
+                    if (by_hand_mask & (1 << i)) != 0 {
+                        done[i] = 0;
+                        continue;
+                    }
                     let Some(item) = e.entity.items[i].clone() else { continue };
                     if !lit {
                         done[i] = (done[i] - 2).clamp(0, total[i].max(0));
@@ -208,7 +217,7 @@ impl BlockEntityPart for Stove {
     }
 
     fn block_entity_update_tag(&self, e: &mut mod_api::BlockEntityUpdateTagEvent<'_>) -> Option<Compound> {
-        Some([ITEMS].iter().filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone()))).collect())
+        Some([ITEMS, "HandsOnStoveMask"].iter().filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone()))).collect())
     }
 
     fn block_entity_client_ticks(&self, _: &dyn ClientHost, e: &mut mod_api::BlockEntityClientTicksEvent<'_>) {
@@ -257,7 +266,15 @@ impl BlockEntityPart for Stove {
     fn block_entity_submit(&self, host: &dyn ClientHost, e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
         let Some(state) = host.block_state_string(e.state) else { return };
         let yaw = -opposite_yaw(&state);
+        let by_hand_mask = match e.entity.nbt.get(&"HandsOnStoveMask".into()) {
+            Some(Tag::Int(m)) => *m as u32,
+            Some(Tag::Byte(m)) => *m as u32,
+            _ => 0,
+        };
         for (i, [x, y]) in OFFSETS.into_iter().enumerate() {
+            if (by_hand_mask & (1 << i)) != 0 {
+                continue;
+            }
             let Some(item) = shown(host, &e.entity.nbt, i) else { continue };
             let draw = &mut *e.draw;
             draw.push();

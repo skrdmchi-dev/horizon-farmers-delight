@@ -29,6 +29,14 @@ const TOTAL: &str = "CookTimeTotal";
 const USED: &str = "RecipesUsed";
 const SHOWN_INPUTS: &str = "ShownInputs";
 const STEAM: &str = "farmersdelight:steam";
+// Hands-On Delight 1:1 PotCooking bridge tags (written by handson_delight when a cook works at the pot):
+const HO_BY_HAND: &str = "HandsOnByHand";
+const HO_ATTENDED: &str = "HandsOnAttendedTick";
+const HO_STIR_UNTIL: &str = "HandsOnStirUntil";
+const HO_STIR_GRADE: &str = "HandsOnStirGrade";
+const HO_SAVED_FRAC: &str = "HandsOnSavedFrac";
+const HO_BONUS_CARRIED: &str = "HandsOnBonusCarried";
+const HO_SERVER_TICK: &str = "HandsOnServerTick";
 
 pub(super) struct Keys {
     pub smoke: ParticleKey,
@@ -103,13 +111,36 @@ fn served(n: u32, bowls: Option<u32>, out: u32, max: u32) -> u32 {
     n.min(bowls.unwrap_or(n)).min(max.saturating_sub(out))
 }
 
-/// `cookingTick`. True when something in the pot changed.
+fn float_tag(c: &Compound, key: &str) -> f32 {
+    match c.get(&key.into()) {
+        Some(Tag::Float(bits)) => f32::from_bits(*bits),
+        Some(Tag::Int(n)) => *n as f32 / 1000.0,
+        _ => 0.0,
+    }
+}
+
+fn long_tag(c: &Compound, key: &str) -> i64 {
+    match c.get(&key.into()) {
+        Some(Tag::Long(n)) => *n,
+        Some(Tag::Int(n)) => i64::from(*n),
+        _ => 0,
+    }
+}
+
+/// Exact Pocky `PotCooking.beforeCooking` / `afterCooking` + vanilla Farmer's Delight `cookingTick`.
 fn cook(host: &mut dyn ServerHost, level: LevelRef, pos: IVec3, hot: bool, items: &mut [Option<ItemStack>], nbt: &mut Compound) -> bool {
     let mut changed = false;
     let mut time = int(nbt, TIME);
     let inside: Vec<_> = items[..INPUTS].iter().flatten().cloned().collect();
     let all = book(&*host);
     let mut busy = false;
+    let by_hand = int(nbt, HO_BY_HAND) != 0;
+    let now_tick = long_tag(nbt, HO_SERVER_TICK);
+    let attended = long_tag(nbt, HO_ATTENDED);
+    let stir_until = long_tag(nbt, HO_STIR_UNTIL);
+    let is_attended = by_hand && now_tick > 0 && now_tick.saturating_sub(attended) <= 40;
+    let is_stirred = now_tick > 0 && now_tick < stir_until;
+
     if hot && !inside.is_empty() {
         let recipe = all.cooking.iter().find(|r| all_matched(inside.len(), r.inputs.len(), |i, w| r.inputs[w].test(&*host, &inside[i])));
         let has = meal(&*host, nbt);
@@ -119,13 +150,63 @@ fn cook(host: &mut dyn ServerHost, level: LevelRef, pos: IVec3, hot: bool, items
         };
         if let Some(r) = recipe.filter(|r| fits(&r.out[0].0)) {
             busy = true;
-            time += 1;
             nbt.insert(TOTAL.into(), Tag::Int(r.time));
+            // Exact `PotCooking.beforeCooking()`: food put in by hand waits for the wooden ladle while the cook is at the pot!
+            if is_attended && !is_stirred {
+                return serve(&*host, items, nbt);
+            }
+            // Batch size = min stack count across occupied input slots, capped by remaining meal stack room
+            let out_base = &r.out[0].0;
+            let max_meal = crate::filters::max_stack(&*host, out_base).max(64);
+            let cur_meal = has.as_ref().map_or(0, |m| m.count());
+            let room = max_meal.saturating_sub(cur_meal) / out_base.count().max(1);
+            let min_in = inside.iter().map(|s| s.count()).min().unwrap_or(1);
+            let batch = if is_stirred { min_in.min(room).clamp(1, 16) } else { 1 };
+
+            let step = if is_stirred {
+                // Exact `PotLogic.speed(batch) = 1.5 / sqrt(clamp(batch, 1, 16))`
+                let speed = 1.5f32 / (batch as f32).sqrt();
+                let mut saved = float_tag(nbt, HO_SAVED_FRAC) + speed;
+                let whole = saved.floor() as i32;
+                saved -= whole as f32;
+                nbt.insert(HO_SAVED_FRAC.into(), Tag::Float(saved.to_bits()));
+                whole
+            } else {
+                1
+            };
+            time += step;
             if time >= r.time {
                 time = 0;
                 changed = true;
-                let mut made = r.out[0].0.clone();
-                let n = made.count() + has.as_ref().map_or(0, |m| m.count());
+                let grade = int(nbt, HO_STIR_GRADE).clamp(0, 3);
+                let bonus_rate: f32 = match grade {
+                    3 => 0.50,
+                    2 => 0.25,
+                    _ => 0.0,
+                };
+                let carried = float_tag(nbt, HO_BONUS_CARRIED).clamp(0.0, 0.999);
+                let (cooked_sets, total_servings, new_carried) = if is_stirred {
+                    let mut best_sets = 1u32;
+                    let mut best_serv = (1 + ((bonus_rate + carried + 1e-4).floor() as u32)).min(room.max(1));
+                    for sz in 2..=batch {
+                        let b = ((sz as f32 * bonus_rate + carried + 1e-4).floor() as u32);
+                        let made = (sz + b).min(room.max(1));
+                        if made > best_serv {
+                            best_sets = sz;
+                            best_serv = made;
+                        }
+                    }
+                    let earned = (carried + best_sets as f32 * bonus_rate - (best_serv.saturating_sub(best_sets)) as f32)
+                        .clamp(0.0, 0.999);
+                    (best_sets, best_serv, earned)
+                } else {
+                    (1, 1, carried)
+                };
+                nbt.insert(HO_BONUS_CARRIED.into(), Tag::Float(new_carried.to_bits()));
+                nbt.insert(HO_SAVED_FRAC.into(), Tag::Float(0.0f32.to_bits()));
+
+                let mut made = out_base.clone();
+                let n = total_servings * made.count() + cur_meal;
                 nbt.insert(SERVED_ON.into(), stack_tag(&*host, r.container.as_ref()));
                 let _ = made.set_count(1);
                 nbt.insert(MEAL.into(), counted(&*host, &made, n));
@@ -133,19 +214,20 @@ fn cook(host: &mut dyn ServerHost, level: LevelRef, pos: IVec3, hot: bool, items
                     Some(Tag::Compound(c)) => c.clone(),
                     _ => Compound::new(),
                 };
-                let n = int(&used, &r.id) + 1;
-                used.insert(r.id.as_str().into(), Tag::Int(n));
+                let prev_u = int(&used, &r.id) + cooked_sets as i32;
+                used.insert(r.id.as_str().into(), Tag::Int(prev_u));
                 nbt.insert(USED.into(), Tag::Compound(used));
                 let state = crate::transport::state_at(&*host, level, pos);
                 for s in items[..INPUTS].iter_mut() {
                     let Some(item) = s.take() else { continue };
-                    if let Some(left) = remainder(&*host, &item) {
-                        // `ejectIngredientRemainder`
-                        let side = super::left_of(&state).as_dvec3();
-                        let at = pos.as_dvec3() + DVec3::new(0.5, 0.7, 0.5) + side * 0.25;
-                        let _ = level.spawn_item_with_motion(host, at.x, at.y, at.z, left, [side.x * 0.08, 0.25, side.z * 0.08], 10);
+                    for _ in 0..cooked_sets {
+                        if let Some(left) = remainder(&*host, &item) {
+                            let side = super::left_of(&state).as_dvec3();
+                            let at = pos.as_dvec3() + DVec3::new(0.5, 0.7, 0.5) + side * 0.25;
+                            let _ = level.spawn_item_with_motion(host, at.x, at.y, at.z, left, [side.x * 0.08, 0.25, side.z * 0.08], 10);
+                        }
                     }
-                    *s = item.shrink(1);
+                    *s = item.shrink(cooked_sets);
                 }
             }
         }

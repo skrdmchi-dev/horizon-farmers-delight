@@ -211,6 +211,12 @@ impl BlockEntityPart for Skillet {
             *e.reply = mod_api::BlockEntityTickReply::Changed;
         }
         let Some(cur) = e.entity.items[0].clone() else { return };
+        // Exact `SkilletCooking.fry`: when Hands-On Delight manages this pan by hand, FD's auto-cook stays out!
+        if matches!(e.entity.nbt.get(&"HandsOnByHand".into()), Some(Tag::Int(n)) if *n != 0)
+            || matches!(e.entity.nbt.get(&"HandsOnByHand".into()), Some(Tag::Byte(b)) if *b != 0)
+        {
+            return;
+        }
         let pos = IVec3::from_array(e.pos);
         if !heated(&*host, level, pos) {
             return;
@@ -243,7 +249,7 @@ impl BlockEntityPart for Skillet {
 
     fn block_entity_update_tag(&self, e: &mut mod_api::BlockEntityUpdateTagEvent<'_>) -> Option<Compound> {
         Some(
-            [SKILLET_ITEM, SKILLET_DONE, SKILLET_TOTAL]
+            [SKILLET_ITEM, SKILLET_DONE, SKILLET_TOTAL, "HandsOnByHand"]
                 .iter()
                 .filter_map(|k| Some(((*k).into(), e.entity.nbt.get(&(*k).into())?.clone())))
                 .collect(),
@@ -270,6 +276,12 @@ impl BlockEntityPart for Skillet {
     }
 
     fn block_entity_submit(&self, host: &dyn ClientHost, e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
+        // When Hands-On Delight manages this skillet, its `HandsOnSkilletPart` renders the tossing/searing/flipping 3D item!
+        if matches!(e.entity.nbt.get(&"HandsOnByHand".into()), Some(Tag::Int(n)) if *n != 0)
+            || matches!(e.entity.nbt.get(&"HandsOnByHand".into()), Some(Tag::Byte(b)) if *b != 0)
+        {
+            return;
+        }
         let Some(state) = host.block_state_string(e.state) else { return };
         let Some(item) = stack_of(host, &e.entity.nbt, SKILLET_ITEM) else { return };
         let yaw = -opposite_yaw(&state);
