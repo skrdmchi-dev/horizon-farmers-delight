@@ -204,6 +204,12 @@ impl BlockEntityPart for Skillet {
         let dim = host.dimension().to_owned();
         let Some(level) = super::level_of(&*host, &dim) else { return };
         e.entity.items.resize(1, None);
+        let synced_item = stack_tag(&*host, e.entity.items[0].as_ref());
+        if e.entity.nbt.get(&SKILLET_ITEM.into()).unwrap_or(&Tag::Compound(Compound::new())) != &synced_item {
+            e.entity.nbt.insert(SKILLET_ITEM.into(), synced_item);
+            host.block_entity_sync(e.pos);
+            *e.reply = mod_api::BlockEntityTickReply::Changed;
+        }
         let Some(cur) = e.entity.items[0].clone() else { return };
         let pos = IVec3::from_array(e.pos);
         if !heated(&*host, level, pos) {
@@ -270,10 +276,10 @@ impl BlockEntityPart for Skillet {
         let draw = &mut *e.draw;
         draw.still();
         draw.push();
-        draw.translate([0.5, 0.14, 0.5]);
+        draw.translate([0.5, 0.09, 0.5]);
         draw.rotate_about([0.0, 1.0, 0.0], yaw, [0.0; 3]);
         draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
-        draw.scale([0.5; 3]);
+        draw.scale([0.62; 3]);
         draw.item(&item, mod_api::ItemDisplayContext::Fixed, None, 0);
         draw.pop();
     }

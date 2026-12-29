@@ -233,23 +233,35 @@ impl BlockEntityPart for Board {
         let Some(state) = host.block_state_string(e.state) else { return };
         let yaw = -opposite_yaw(&state);
         // If Hands-On Delight stacked multiple dish ingredients on the board, render every layer!
-        if let Some(Tag::List(parts)) = e.entity.nbt.get(&HANDS_ON_PARTS.into())
-            && parts.len() > 1
-        {
+        let stacked_ids: Vec<String> = match e.entity.nbt.get(&HANDS_ON_PARTS.into()) {
+            Some(Tag::List(parts)) => parts
+                .iter()
+                .filter_map(|t| match t {
+                    Tag::String(s) => Some(s.to_string_lossy()),
+                    _ => None,
+                })
+                .collect(),
+            Some(Tag::String(s)) => s
+                .to_string_lossy()
+                .split('|')
+                .filter(|part| !part.is_empty())
+                .map(str::to_owned)
+                .collect(),
+            _ => Vec::new(),
+        };
+        if stacked_ids.len() > 1 {
             let draw = &mut *e.draw;
             draw.still();
-            for (idx, tag) in parts.iter().enumerate() {
-                let Tag::String(id_str) = tag else { continue };
-                let id = id_str.to_string_lossy();
-                let Ok(ident) = mod_api::Identifier::parse(&id) else { continue };
+            for (idx, id) in stacked_ids.iter().enumerate() {
+                let Ok(ident) = mod_api::Identifier::parse(id) else { continue };
                 let Some(key) = host.item_key(&ident) else { continue };
                 let Some(stack) = ItemStack::new(key, 1) else { continue };
                 draw.push();
-                draw.translate([0.5, 0.08 + 0.045 * (idx as f32 + 1.0), 0.5]);
-                draw.rotate_about([0.0, 1.0, 0.0], yaw + (idx as f32 * 17.0), [0.0; 3]);
+                draw.translate([0.5, 0.075 + 0.032 * (idx as f32 + 1.0), 0.5]);
+                draw.rotate_about([0.0, 1.0, 0.0], yaw + (idx as f32 * 14.0), [0.0; 3]);
                 draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
-                draw.scale([0.6; 3]);
-                draw.item(&stack, mod_api::ItemDisplayContext::Fixed, None, 0);
+                draw.scale([0.62; 3]);
+                draw.item(&stack, mod_api::ItemDisplayContext::Fixed, None, idx as i32);
                 draw.pop();
             }
             return;

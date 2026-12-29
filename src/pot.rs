@@ -386,35 +386,9 @@ impl BlockEntityPart for Pot {
         )
     }
 
-    fn block_entity_submit(&self, host: &dyn ClientHost, e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
-        // Visually render simmering ingredients and ready meals right inside the cooking pot!
-        let draw = &mut *e.draw;
-        draw.still();
-        if let Some(m) = meal(host, &e.entity.nbt) {
-            draw.push();
-            draw.translate([0.5, 0.54, 0.5]);
-            draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
-            draw.scale([0.48; 3]);
-            draw.item(&m, mod_api::ItemDisplayContext::Fixed, None, 0);
-            draw.pop();
-            return;
-        }
-        let Some(Tag::Compound(shown)) = e.entity.nbt.get(&SHOWN_INPUTS.into()) else { return };
-        const OFFSETS: [[f32; 2]; 6] = [
-            [-0.14, -0.10], [0.0, -0.12], [0.14, -0.10],
-            [-0.14, 0.10], [0.0, 0.12], [0.14, 0.10],
-        ];
-        for i in 0..INPUTS {
-            let Some(item) = stack_of(host, shown, &i.to_string()) else { continue };
-            let [ox, oz] = OFFSETS[i];
-            draw.push();
-            draw.translate([0.5 + ox, 0.46 + (i as f32) * 0.015, 0.5 + oz]);
-            draw.rotate_about([0.0, 1.0, 0.0], (i as f32) * 53.0, [0.0; 3]);
-            draw.rotate_about([1.0, 0.0, 0.0], 90.0, [0.0; 3]);
-            draw.scale([0.34; 3]);
-            draw.item(&item, mod_api::ItemDisplayContext::Fixed, None, 0);
-            draw.pop();
-        }
+    fn block_entity_submit(&self, _host: &dyn ClientHost, _e: &mut mod_api::BlockEntitySubmitEvent<'_>) {
+        // Interior broth, ladle, and swirling 3D ingredients are rendered by Hands-On Delight's BlockEntityPart
+        // when installed; keep FD's hollow pot body crisp and free of duplicate static stacks.
     }
 
     fn block_entity_collect_components(&self, e: &mut mod_api::BlockEntityCollectComponentsEvent<'_>) -> Option<Compound> {

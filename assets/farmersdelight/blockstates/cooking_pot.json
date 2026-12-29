@@ -1,49 +1,117 @@
 {
-  "variants": {
-    "facing=east,support=handle": {
-      "model": "farmersdelight:block/cooking_pot_handle",
-      "y": 90
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_body"
+      }
     },
-    "facing=east,support=none": {
-      "model": "farmersdelight:block/cooking_pot",
-      "y": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_body",
+        "y": 90
+      }
     },
-    "facing=east,support=tray": {
-      "model": "farmersdelight:block/cooking_pot_tray",
-      "y": 90
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_body",
+        "y": 180
+      }
     },
-    "facing=north,support=handle": {
-      "model": "farmersdelight:block/cooking_pot_handle"
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_body",
+        "y": 270
+      }
     },
-    "facing=north,support=none": {
-      "model": "farmersdelight:block/cooking_pot"
+    {
+      "when": {
+        "facing": "north",
+        "support": "tray"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_tray_part"
+      }
     },
-    "facing=north,support=tray": {
-      "model": "farmersdelight:block/cooking_pot_tray"
+    {
+      "when": {
+        "facing": "east",
+        "support": "tray"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_tray_part",
+        "y": 90
+      }
     },
-    "facing=south,support=handle": {
-      "model": "farmersdelight:block/cooking_pot_handle",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "support": "tray"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_tray_part",
+        "y": 180
+      }
     },
-    "facing=south,support=none": {
-      "model": "farmersdelight:block/cooking_pot",
-      "y": 180
+    {
+      "when": {
+        "facing": "west",
+        "support": "tray"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_tray_part",
+        "y": 270
+      }
     },
-    "facing=south,support=tray": {
-      "model": "farmersdelight:block/cooking_pot_tray",
-      "y": 180
+    {
+      "when": {
+        "facing": "north",
+        "support": "handle"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_hoop_part"
+      }
     },
-    "facing=west,support=handle": {
-      "model": "farmersdelight:block/cooking_pot_handle",
-      "y": 270
+    {
+      "when": {
+        "facing": "east",
+        "support": "handle"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_hoop_part",
+        "y": 90
+      }
     },
-    "facing=west,support=none": {
-      "model": "farmersdelight:block/cooking_pot",
-      "y": 270
+    {
+      "when": {
+        "facing": "south",
+        "support": "handle"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_hoop_part",
+        "y": 180
+      }
     },
-    "facing=west,support=tray": {
-      "model": "farmersdelight:block/cooking_pot_tray",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "support": "handle"
+      },
+      "apply": {
+        "model": "farmersdelight:block/cooking_pot_hoop_part",
+        "y": 270
+      }
     }
-  }
+  ]
 }
